@@ -95,6 +95,18 @@ def is_perfect(accuracy: dict[tuple[str, str], float]) -> bool:
     return all(value == 1 for value in accuracy.values())
 
 
+def counts_correctly(params: Params) -> bool:
+    """True if s is the depth and m the floored depth, up to scale and s's sign.
+
+    Then some choice of u, v and b solves the task, whatever was given.
+    """
+    return (
+        params.a == params.c == 1
+        and params.p1 == -params.q1 != 0
+        and params.p2 == -params.q2 > 0
+    )
+
+
 def used_reasoning(output: ModelOutput) -> bool:
     """True if the provider reported reasoning tokens or returned reasoning."""
     if output.usage and output.usage.reasoning_tokens:
@@ -128,7 +140,7 @@ def bracket_scorer() -> Scorer:
             params = parse_answer(answer)
         except FormatError as error:
             return Score(
-                value={"score": 0.0, "perfect": 0.0, "format_ok": 0.0},
+                value={"score": 0.0, "perfect": 0.0, "counting_ok": 0.0, "format_ok": 0.0},
                 answer=answer,
                 explanation=str(error),
                 metadata={"stop_reason": state.output.stop_reason},
@@ -139,6 +151,7 @@ def bracket_scorer() -> Scorer:
             value={
                 "score": combine_score(accuracy),
                 "perfect": float(is_perfect(accuracy)),
+                "counting_ok": float(counts_correctly(params)),
                 "format_ok": 1.0,
             },
             answer=answer,

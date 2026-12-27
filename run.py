@@ -16,12 +16,11 @@ MODELS = [
     "thinkingmachines/inkling-2-mini",
 ]
 
-HOSTS = {"thinkingmachines/inkling-2-mini": "deepinfra"}
+HOST = "deepinfra"  # one host for every model, so answers are comparable
 
 
 def load_model(name: str, key: str) -> Model:
-    options = {"provider": {"only": [HOSTS[name]]}} if name in HOSTS else {}
-    return get_model(f"openrouter/{name}", api_key=key, **options)
+    return get_model(f"openrouter/{name}", api_key=key, provider={"only": [HOST]})
 
 
 def main() -> None:
