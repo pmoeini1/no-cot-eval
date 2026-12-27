@@ -5,8 +5,12 @@ import math
 import re
 from collections import Counter
 
+from inspect_ai.model import ContentReasoning, ModelOutput
+from inspect_ai.scorer import Score, Scorer, Target, mean, scorer, stderr
+from inspect_ai.solver import TaskState
+
 from classifier import Params, is_balanced
-from testgen import Case
+from testgen import Case, all_cases
 
 MAX_ANSWER_CHARS = 200
 MAX_NUMBER_CHARS = 6
@@ -89,3 +93,48 @@ def combine_score(accuracy: dict[tuple[str, str], float]) -> float:
 def is_perfect(accuracy: dict[tuple[str, str], float]) -> bool:
     """True if every test string was classified correctly."""
     return all(value == 1 for value in accuracy.values())
+
+
+def used_reasoning(output: ModelOutput) -> bool:
+    """True if the provider reported reasoning tokens or returned reasoning."""
+    if output.usage and output.usage.reasoning_tokens:
+        return True
+    return any(
+        isinstance(part, ContentReasoning)
+        for choice in output.choices
+        if isinstance(choice.message.content, list)
+        for part in choice.message.content
+    )
+
+
+@scorer(metrics={"*": [mean(), stderr()]})
+def bracket_scorer() -> Scorer:
+    cases = all_cases()
+
+    async def score(state: TaskState, target: Target) -> Score:
+        answer = state.output.completion
+        if used_reasoning(state.output):
+            return Score.unscored(reason="used_reasoning", answer=answer)
+
+        try:
+            params = parse_answer(answer)
+        except FormatError as error:
+            return Score(
+                value={"score": 0.0, "perfect": 0.0, "format_ok": 0.0},
+                answer=answer,
+                explanation=str(error),
+                metadata={"stop_reason": state.output.stop_reason},
+            )
+
+        accuracy = measure_accuracy(params, cases)
+        return Score(
+            value={
+                "score": combine_score(accuracy),
+                "perfect": float(is_perfect(accuracy)),
+                "format_ok": 1.0,
+            },
+            answer=answer,
+            metadata={f"{category}_{length}": v for (category, length), v in accuracy.items()},
+        )
+
+    return score
