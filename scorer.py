@@ -10,6 +10,7 @@ from testgen import Case
 
 MAX_ANSWER_CHARS = 200
 MAX_NUMBER_CHARS = 6
+CATEGORY_WEIGHTS = {"balanced": 0.5, "unequal": 0.25, "wrong_order": 0.25}
 
 
 class FormatError(ValueError):
@@ -75,3 +76,16 @@ def measure_accuracy(params: Params, cases: list[Case]) -> dict[tuple[str, str],
         total[kind] += 1
         correct[kind] += is_balanced(params, case.brackets) == (case.category == "balanced")
     return {kind: correct[kind] / total[kind] for kind in total}
+
+
+def combine_score(accuracy: dict[tuple[str, str], float]) -> float:
+    """Weighted average from 0 to 1. Always giving the same answer scores 0.5."""
+    return sum(
+        weight * (accuracy[category, "short"] + accuracy[category, "long"]) / 2
+        for category, weight in CATEGORY_WEIGHTS.items()
+    )
+
+
+def is_perfect(accuracy: dict[tuple[str, str], float]) -> bool:
+    """True if every test string was classified correctly."""
+    return all(value == 1 for value in accuracy.values())
