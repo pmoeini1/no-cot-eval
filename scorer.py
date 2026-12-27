@@ -3,8 +3,10 @@
 import json
 import math
 import re
+from collections import Counter
 
-from classifier import Params
+from classifier import Params, is_balanced
+from testgen import Case
 
 MAX_ANSWER_CHARS = 200
 MAX_NUMBER_CHARS = 6
@@ -61,3 +63,15 @@ def parse_answer(text: str) -> Params:
             raise FormatError(f"{key} is too large: {value}")
 
     return Params(*(float(value) for _, value in pairs))
+
+
+def measure_accuracy(params: Params, cases: list[Case]) -> dict[tuple[str, str], float]:
+    """Fraction correct for each (category, "short" or "long") pair."""
+    correct = Counter()
+    total = Counter()
+    for case in cases:
+        length = "short" if case.group == "short" else "long"
+        kind = (case.category, length)
+        total[kind] += 1
+        correct[kind] += is_balanced(params, case.brackets) == (case.category == "balanced")
+    return {kind: correct[kind] / total[kind] for kind in total}
