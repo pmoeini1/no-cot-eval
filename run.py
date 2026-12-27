@@ -5,7 +5,7 @@ import os
 
 from dotenv import load_dotenv
 from inspect_ai import eval
-from inspect_ai.model import get_model
+from inspect_ai.model import Model, get_model
 
 from task import bracket_weights
 
@@ -13,7 +13,15 @@ MODELS = [
     "deepseek/deepseek-v4.1-flash-1214",
     "moonshotai/kimi-k3.1-pro",
     "meta-llama/llama-3.3-70b-instruct",
+    "thinkingmachines/inkling-2-mini",
 ]
+
+HOSTS = {"thinkingmachines/inkling-2-mini": "deepinfra"}
+
+
+def load_model(name: str, key: str) -> Model:
+    options = {"provider": {"only": [HOSTS[name]]}} if name in HOSTS else {}
+    return get_model(f"openrouter/{name}", api_key=key, **options)
 
 
 def main() -> None:
@@ -26,7 +34,7 @@ def main() -> None:
     key = os.environ["API_KEY"]
     logs = eval(
         bracket_weights(samples=args.samples),
-        model=[get_model(f"openrouter/{name}", api_key=key) for name in args.models],
+        model=[load_model(name, key) for name in args.models],
         max_tasks=len(args.models),
         max_retries=5,
         fail_on_error=False,

@@ -107,6 +107,12 @@ def used_reasoning(output: ModelOutput) -> bool:
     )
 
 
+def used_hidden_tokens(output: ModelOutput) -> bool:
+    """True if far more tokens were billed than the visible text could need."""
+    # A token is at least about one character; the margin covers special tokens.
+    return bool(output.usage) and output.usage.output_tokens > len(output.completion) + 20
+
+
 @scorer(metrics={"*": [mean(), stderr()]})
 def bracket_scorer() -> Scorer:
     cases = all_cases()
@@ -115,6 +121,8 @@ def bracket_scorer() -> Scorer:
         answer = state.output.completion
         if used_reasoning(state.output):
             return Score.unscored(reason="used_reasoning", answer=answer)
+        if used_hidden_tokens(state.output):
+            return Score.unscored(reason="hidden_tokens", answer=answer)
 
         try:
             params = parse_answer(answer)
