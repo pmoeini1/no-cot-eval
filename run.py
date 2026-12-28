@@ -14,6 +14,8 @@ MODELS = [
     "moonshotai/kimi-k3.1-pro",
     "meta-llama/llama-3.3-70b-instruct",
     "thinkingmachines/inkling-2-mini",
+    "google/gemma-4-26b-a4b-it",
+    "nvidia/nemotron-3.5-lightning",
 ]
 
 HOST = "deepinfra"  # one host for every model, so answers are comparable
@@ -45,6 +47,9 @@ def main() -> None:
         print(f"\n{log.eval.model}: {log.status}")
         if log.error:
             print(f"  {log.error.message}")
+        failed = [sample.error.message for sample in log.samples or [] if sample.error]
+        if failed:
+            print(f"  {len(failed)} of {len(log.samples)} answers failed: {failed[0]}")
         for result in log.results.scores if log.results else []:
             average, error = result.metrics["mean"].value, result.metrics["stderr"].value
             print(
