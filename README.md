@@ -36,27 +36,34 @@ To keep reasoning out:
 
 ## Results
 
-10 answers per model on 2026-12-27, with reasoning off, temperature 1, and every model hosted by DeepInfra through OpenRouter:
+10 answers per model with reasoning off, temperature 1, and every model hosted by DeepInfra through OpenRouter:
 
-| Model | Parameters (total / active) | Score (± standard error) | Perfect | Counting correct | Format OK |
-|---|---|---|---|---|---|
-| DeepSeek V4.1 Flash (1214) | 552B / 8-16B* | 0.46 ± 0.05 | 0/10 | 3/10 | 10/10 |
-| Llama 3.3 70B | 70B / 70B | 0.38 ± 0.00 | 0/10 | 0/10 | 10/10 |
-| Kimi K3.1 Pro | 2.8T / 104B | 0.38 ± 0.06 | 0/10 | 5/10 | 9/10 |
-| Inkling 2 Mini (looped) | 26.4B / 3.4B | 0.35 ± 0.03 | 0/10 | 3/10 | 10/10 |
+| Model | Parameters (total / active) | Score (± standard error) | Score ignoring format† | Perfect | Counting correct | Format OK |
+|---|---|---|---|---|---|---|
+| DeepSeek V4.1 Flash (1214) | 552B / 8-16B* | 0.46 ± 0.05 | 0.46 | 0/10 | 3/10 | 10/10 |
+| Llama 3.3 70B | 70B / 70B | 0.38 ± 0.00 | 0.38 | 0/10 | 0/10 | 10/10 |
+| Kimi K3.1 Pro | 2.8T / 104B | 0.38 ± 0.06 | 0.42 | 0/10 | 5/10 | 9/10 |
+| **Inkling 2 Mini (looped)** | 26.4B / 3.4B | 0.35 ± 0.03 | 0.35 | 0/10 | 3/10 | 10/10 |
+| Nemotron 3.5 Lightning | 30B / 3B | 0.25 ± 0.07 | 0.43 | 0/10 | 1/10 | 6/10 |
+| Gemma 4 26B | 25.2B / 3.8B | 0.08 ± 0.05 | 0.38 | 0/10 | 0/10 | 2/10 |
 
 \* Published for V4.1 Flash; not confirmed for the 1214 update.
 
+† Grades the first JSON object in each answer, even if the answer broke the format rules. Leaves out one Kimi answer that had no JSON.
+
 - **No model solved the task**, and every average was below the no-skill baseline.
-- **The final formula was the hardest part.** In 11 of the 40 answers the counting was right, and all 11 got the final formula wrong.
-- **The most common mistake was `b`.** It was 0 or negative in 36 of the 39 valid answers. With correct counting, that rejects every balanced string.
+- **The final formula was the hardest part.** In 12 of the 60 answers the counting was right, and all 12 got the final formula wrong.
+- **The most common mistake was `b`.** It was 0 or negative in 44 of the 47 valid answers. With correct counting, that rejects every balanced string.
+- **Gemma and Nemotron mostly lost points on format.** Gemma often gave its JSON and then started reasoning in the visible text ("Wait, ..."). Nemotron sometimes put its numbers in quotes.
 
-### Looping did not make up for fewer parameters
+### Did looping make up for fewer parameters? Not in this run
 
-Inkling 2 Mini is a looped transformer: the middle 12 of its 24 layers run three times per token, giving it more computation before each output token than its layer count suggests. It is also the smallest model here. In this run, the extra passes did not make up for its size: it had no perfect answers and the lowest average score.
+Inkling 2 Mini is a looped transformer: the middle 12 of its 24 layers run three times per token, giving it more computation before each output token than its layer count suggests.
+
+- **Against larger models:** Inkling had no perfect answers and a lower average score than all three. It got the counting right as often as DeepSeek and more often than Llama, but less often than Kimi.
+- **Against models its own size:** Inkling followed the format better and got the counting right more often (3 of 10, against 1 of 10 for Nemotron and 0 of 10 for Gemma). It did not score higher once format is ignored.
 
 This is an observation about one model, not a test of looping in general:
 
-- The score gaps between models are mostly within the noise at 10 answers each.
+- Most gaps are within the noise at 10 answers each, including the difference in counting.
 - No model solved the task, so there was no success for Inkling to match or miss.
-- Inkling got the counting right as often as DeepSeek, and more often than Llama, which are both larger.
